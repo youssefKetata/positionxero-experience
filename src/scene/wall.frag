@@ -1,6 +1,6 @@
-uniform sampler2D panels, lettering;
-uniform float time, imprintStyle;
-varying vec2 panelUV, fieldUV, sampleUV;
+uniform sampler2D panels, lettering, atlas;
+uniform float time, imprintStyle, title;
+varying vec2 panelUV, fieldUV, sampleUV, titleUV;
 varying vec3 id;
 varying float dark, glow;
 
@@ -28,10 +28,13 @@ float imprint() {
 }
 
 void main() {
-  vec3 color = texture2D(panels, sampleUV).rgb * (1. - dark) + 0.2 * imprint();
+  float amount = smoothstep(0.1, 0.3, title) * (1. - smoothstep(0.9, 1., title));
+  vec3 color = texture2D(panels, sampleUV).rgb * (1. - dark) * (1. - 0.5 * amount);
+  if (amount < 1.) color += 0.2 * imprint() * (1. - amount);
+  color *= 1. - smoothstep(0.1, 1.9, length(panelUV - 0.5));
+  if (amount > 0.) color += texture2D(atlas, titleUV).a * 0.45 * amount;
   float dots = length(fract(fieldUV * 414.) - 0.5);
   color *= (1. - 0.4 * smoothstep(0.2, 0.5, dots)) * 0.45;
-  color *= 1. - smoothstep(0.1, 1.9, length(panelUV - 0.5));
   color *= 1. - smoothstep(0.05, 0.55, length(fieldUV - 0.5));
   gl_FragColor = vec4(color * (1. + min(1.4, glow * 2.2)), 1.);
 }

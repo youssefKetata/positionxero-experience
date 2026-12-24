@@ -7,6 +7,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/hero.css" />
+    <link rel="stylesheet" href="/src/scroll.css" />
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
@@ -41,7 +42,7 @@
       </header>
 
       <div class="menu" id="mobile-menu" inert>
-        <div class="menu-panel">
+        <div class="menu-panel" data-lenis-prevent>
           <nav class="menu-links" aria-label="Mobile">
             <a href="https://www.positionxero.com/">Home</a>
             <a href="https://www.positionxero.com/packages">Packages</a>
@@ -98,6 +99,33 @@
           Scroll to explore
           <span class="scroll-track"></span>
         </div>
+        <div class="scroll-intro">
+          <section class="statement" aria-labelledby="services-heading">
+            <h2 id="services-heading">Web design and SEO <span>for South African businesses</span></h2>
+            <p class="statement-summary">We build websites for South African service businesses that turn visits into enquiries. We help people find you on Google and in AI search. Need leads now? We run ads too.</p>
+            <ul class="services">
+              <li>Web development</li>
+              <li>Search &amp; AI visibility</li>
+              <li>Lead systems</li>
+            </ul>
+            <p class="definition">Position zero is the answer people see first, whether Google shows a snippet or ChatGPT cites your business.</p>
+            <a class="statement-link" href="https://www.positionxero.com/packages">See packages with a free website build</a>
+          </section>
+          <section class="stakes" aria-label="Local search">
+            <p>Someone within 16 km of you is looking for the service you offer right now.</p>
+            <p>Who will they pick up the phone and call?</p>
+            <p>An ad, a map listing or an AI answer can put a competitor’s name in front of them first.</p>
+            <strong>Position zero can decide who gets the first call</strong>
+          </section>
+        </div>
+        <ol class="progress-rail" aria-label="Experience sections">
+          <li aria-current="step"><button type="button" aria-label="Demand, back to the introduction">Demand</button></li>
+          <li>Proof</li>
+          <li>Position zero</li>
+          <li>Calculator</li>
+          <li>Method</li>
+          <li>Services</li>
+        </ol>
       </main>
     </div>
     <div class="trail" aria-hidden="true"></div>

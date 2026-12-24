@@ -95,7 +95,8 @@ main {
   transform: translateY(-6%);
 }
 
-main.is-ready .fallback {
+/* Keep the fallback out of the layout when measuring scroll distances. */
+main.has-scroll .fallback {
   display: none;
 }
 

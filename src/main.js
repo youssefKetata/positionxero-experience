@@ -10,6 +10,9 @@ import { attachBinaryTrail } from './trail.js'
 import { xPoints } from './mark.js'
 import { initMenu } from './menu.js'
 
+// The development loader always replays against the opening view.
+if (import.meta.env.DEV) history.scrollRestoration = 'manual'
+
 const main = document.querySelector('main')
 const hero = document.querySelector('.hero')
 const overlay = document.querySelector('.loader')
@@ -17,10 +20,15 @@ main.querySelector('polygon').setAttribute('points', xPoints(100, 88).join(' '))
 initMenu()
 
 async function startIntro(signal) {
+  main.classList.add('has-scroll')
   const loader = playLoader(overlay, signal)
-  const { createScene } = await import('./scene/index.js')
+  const [{ createScene }, { createScroll }] = await Promise.all([
+    import('./scene/index.js'),
+    import('./scroll.js'),
+  ])
   if (signal.aborted) return
-  const scene = createScene(main.querySelector('.scene'), signal)
+  const scroll = createScroll(main, signal)
+  const scene = createScene(main.querySelector('.scene'), scroll, signal)
   const [drawing] = await Promise.all([loader.drawn, scene.ready])
   if (signal.aborted) return
 
@@ -46,7 +54,7 @@ media.add({ always: 'all', reduced: '(prefers-reduced-motion: reduce)' }, ({ con
   const controller = new AbortController()
   const stop = () => {
     controller.abort()
-    main.classList.remove('is-ready')
+    main.classList.remove('is-ready', 'has-scroll')
   }
   startIntro(controller.signal).catch(error => {
     if (controller.signal.aborted) return

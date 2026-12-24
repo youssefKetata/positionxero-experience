@@ -1,12 +1,12 @@
 import {
-  Euler, PerspectiveCamera, Quaternion, Vector2, WebGLRenderer,
+  Euler, PerspectiveCamera, Quaternion, Vector2, Vector3, WebGLRenderer,
 } from 'three'
 import { glassMark } from './glass.js'
 import { createWall } from './wall.js'
 import { createPasses } from './passes.js'
 import { snapshot, studio, wordmark } from './textures.js'
 
-export function createScene(canvas, signal) {
+export function createScene(canvas, scroll, signal) {
   const renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' })
   if (!renderer.extensions.has('EXT_color_buffer_float') &&
       !renderer.extensions.has('EXT_color_buffer_half_float')) {
@@ -49,20 +49,40 @@ export function createScene(canvas, signal) {
   const impulse = new Euler()
   const turn = new Quaternion()
   const upright = new Quaternion()
+  const vertical = new Vector3(0, 1, 0)
+  let rotationWeight = 0
+  let scrollSpeed = 0
   function updateView(dt) {
+    const { active, zoom } = scroll.state
     velocity.subVectors(pointer, previous)
     previous.copy(pointer)
     const x = pointer.x - 0.5
     const y = pointer.y - 0.5
     camera.position.x += (x - camera.position.x) * dt * 3
     camera.position.y += (y - camera.position.y) * dt * 3
-    camera.position.z = 9.5
+    camera.position.z = 10 - zoom * 0.5
+    const fov = 35 + 18 / camera.aspect - zoom * 4
+    if (camera.fov !== fov) {
+      camera.fov = fov
+      camera.updateProjectionMatrix()
+    }
     camera.lookAt(0, 0, 0)
 
-    const strength = 0.2 * Math.max(0, 1 - 3 * Math.hypot(x, y))
-    impulse.x = (impulse.x - velocity.y * strength) * (1 - dt)
+    const strength = (active ? 0.04 : 0.2) * Math.max(0, 1 - 3 * Math.hypot(x, y))
+    impulse.x = (impulse.x - velocity.y * strength * (1 - 0.7 * rotationWeight)) * (1 - dt)
     impulse.y = (impulse.y + velocity.x * strength) * (1 - dt)
-    glass.quaternion.premultiply(turn.setFromEuler(impulse)).slerp(upright, dt * 2)
+    glass.quaternion.premultiply(turn.setFromEuler(impulse))
+
+    // Velocity is a signed distance per frame. Only the idle turn is time based.
+    const speed = Math.max(-30, Math.min(30, scroll.velocity))
+    scrollSpeed += (speed - scrollSpeed) * dt * 5
+    rotationWeight += (Number(active) - rotationWeight) * dt * 3
+    if (active) {
+      const angle = -0.5 * dt * rotationWeight - 0.001 * scrollSpeed
+      glass.quaternion.premultiply(turn.setFromAxisAngle(vertical, angle))
+    }
+    const spring = active ? 0.4 : 2
+    glass.quaternion.slerp(upright, dt * spring * (1 - 0.8 * rotationWeight))
   }
 
   let frame, lastFrame
@@ -74,7 +94,7 @@ export function createScene(canvas, signal) {
     const dt = Math.min(elapsed, 1 / 30)
     uniforms.time.value += elapsed
     updateView(dt)
-    wall.update(uniforms.time.value)
+    wall.update(uniforms.time.value, dt, scroll)
     if (duration && progress < 1) {
       progress = Math.min(1, progress + dt / duration)
       uniforms.uLoaded.value = 1 - (1 - progress) ** 3
@@ -87,12 +107,14 @@ export function createScene(canvas, signal) {
   }
 
   function tick(now) {
+    scroll.frame(now)
     render(now)
     frame = requestAnimationFrame(tick)
   }
 
   function dispose() {
     cancelAnimationFrame(frame)
+    wall.dispose()
     passes.dispose()
     for (const group of [wall.scene, glass]) {
       for (const mesh of group.children) mesh.geometry.dispose()

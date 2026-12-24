@@ -3,6 +3,7 @@ import {
   PlaneGeometry, Scene, ShaderMaterial,
 } from 'three'
 import wallFragment from './wall.frag?raw'
+import { worksAtlas } from './works-atlas.js'
 
 const bend = `
   uniform float diameter;
@@ -38,8 +39,8 @@ function panels() {
 const panelVertex = bend + `
   attribute vec3 tile, seed;
   uniform sampler2D wake;
-  uniform float blackout, blackoutSeed, shift, shiftSeed;
-  varying vec2 panelUV, fieldUV, sampleUV;
+  uniform float blackout, blackoutSeed, shift, shiftSeed, aspect, title;
+  varying vec2 panelUV, fieldUV, sampleUV, titleUV;
   varying vec3 id;
   varying float dark, glow;
 
@@ -61,6 +62,13 @@ const panelVertex = bend + `
     sampleUV = project(flatPoint * diameter * 0.5);
     vec2 key = seed.xy + floor(shiftSeed * 5.) / 5.;
     if (random(key) < 0.5) sampleUV += (vec2(random(key), random(key + 10.)) - 0.5) * shift;
+
+    // Six words across the viewport. Rotate in screen-height units first
+    // so the lettering keeps its proportions on portrait displays.
+    vec2 p = (sampleUV - 0.5) * vec2(aspect, 1.);
+    float c = cos(0.05), s = sin(0.05);
+    p = mat2(c, s, -s, c) * p;
+    titleUV = p * vec2(1., 512./176.) * (1.5 / aspect) + vec2(0.5 + title * 0.12, 0.5);
   }`
 
 const gridVertex = bend + `
@@ -71,16 +79,18 @@ const gridVertex = bend + `
   }`
 
 const gridLines = `
+  uniform float gridOffset;
   varying vec2 st;
   void main() {
-    vec2 line = abs(fract(st * 64.) - 0.5);
+    vec2 line = abs(fract(st * 64. - vec2(0., gridOffset * 1.5)) - 0.5);
     gl_FragColor = vec4(vec3(1.), 0.1 * smoothstep(0.46, 0.5, max(line.x, line.y)));
   }`
 
 const gridCrosses = `
+  uniform float gridOffset;
   varying vec2 st;
   void main() {
-    vec2 d = abs(fract(st * 9.) - 0.5);
+    vec2 d = abs(fract(st * 9. + vec2(0., gridOffset * 0.1)) - 0.5);
     float crosshair = (1. - smoothstep(0.0015, 0.003, min(d.x, d.y))) * step(max(d.x,d.y), 0.028);
     gl_FragColor = vec4(vec3(1.), 0.3 * crosshair);
   }`
@@ -91,6 +101,8 @@ export function createWall(shared) {
     ...shared, diameter: { value: 1 }, imprintStyle: { value: 0 },
     shift: { value: 0 }, shiftSeed: { value: 0 },
     blackout: { value: 0 }, blackoutSeed: { value: 0 },
+    gridOffset: { value: 0 }, signOpacity: { value: 1 },
+    title: { value: 0 }, atlas: { value: worksAtlas() },
   }
 
   function layer(geometry, vertexShader, fragmentShader) {
@@ -117,8 +129,9 @@ export function createWall(shared) {
     }`, `
     varying vec2 st;
     uniform sampler2D lettering;
+    uniform float signOpacity;
     void main() {
-      gl_FragColor = vec4(vec3(1.5), texture2D(lettering, st).a);
+      gl_FragColor = vec4(vec3(1.5), texture2D(lettering, st).a * signOpacity);
     }`)
   sign.position.set(0, 1, -15)
 
@@ -135,7 +148,11 @@ export function createWall(shared) {
     return change.to + (change.from - change.to) * remaining ** 3
   }
 
-  function update(time) {
+  function update(time, dt, scroll) {
+    sign.visible = scroll.state.lettering > 0
+    uniforms.signOpacity.value = scroll.state.lettering
+    uniforms.title.value += (scroll.state.progress - uniforms.title.value) * dt * 3
+    uniforms.gridOffset.value += (scroll.pages * 0.1 - uniforms.gridOffset.value) * dt * 5
     if (time >= nextPattern) {
       const pick = Math.floor(Math.random() * 3)
       queuedPattern = pick === queuedPattern ? (pick + 1) % 3 : pick
@@ -167,5 +184,5 @@ export function createWall(shared) {
     const visibleWidth = 2 * (9.5 - sign.position.z) * Math.tan(camera.fov * Math.PI / 360) * aspect
     sign.scale.setScalar(aspect < 1 ? Math.min(1, 0.92 * visibleWidth / 28) : 1)
   }
-  return { scene, resize, update }
+  return { scene, resize, update, dispose: () => uniforms.atlas.value.dispose() }
 }
