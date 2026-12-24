@@ -1,3 +1,4 @@
+import '@fontsource/ibm-plex-mono/latin-400.css'
 import './style.css'
 import { gsap } from 'gsap'
 import { attachBinaryTrail } from './trail.js'
