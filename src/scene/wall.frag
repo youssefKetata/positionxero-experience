@@ -1,4 +1,9 @@
 uniform sampler2D panels, lettering, atlas;
+uniform sampler2D outgoing, incoming;
+uniform vec2 resolution;
+uniform float wipe, travel;
+varying vec4 workUV;
+varying float coverage;
 uniform float time, imprintStyle, title;
 varying vec2 panelUV, fieldUV, sampleUV, titleUV;
 varying vec3 id;
@@ -27,10 +32,21 @@ float imprint() {
   return mask * step(0.5, texture2D(lettering, p).a);
 }
 
+vec3 projectLight() {
+  vec3 a = texture2D(outgoing, workUV.xy).rgb;
+  vec3 b = texture2D(incoming, workUV.zw).rgb;
+  float edge = 1.06 * wipe - gl_FragCoord.x / resolution.x;
+  vec3 light = mix(a, b, smoothstep(0., 0.06, edge));
+  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(0.01299, 0.07823))) * 43758.5453);
+  float peak = max(light.r, max(light.g, light.b));
+  return max(2. * light - peak, 0.) * 0.85 * (0.9 + 0.1 * grain);
+}
+
 void main() {
   float amount = smoothstep(0.1, 0.3, title) * (1. - smoothstep(0.9, 1., title));
   vec3 color = texture2D(panels, sampleUV).rgb * (1. - dark) * (1. - 0.5 * amount);
   if (amount < 1.) color += 0.2 * imprint() * (1. - amount);
+  if (travel > 0. && travel < 1.) color = mix(color, projectLight(), coverage);
   color *= 1. - smoothstep(0.1, 1.9, length(panelUV - 0.5));
   if (amount > 0.) color += texture2D(atlas, titleUV).a * 0.45 * amount;
   float dots = length(fract(fieldUV * 414.) - 0.5);

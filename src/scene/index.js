@@ -1,9 +1,10 @@
 import {
-  Euler, PerspectiveCamera, Quaternion, Vector2, Vector3, WebGLRenderer,
+  Euler, OrthographicCamera, PerspectiveCamera, Quaternion, Vector2, Vector3, WebGLRenderer,
 } from 'three'
 import { glassMark } from './glass.js'
 import { createWall } from './wall.js'
 import { createPasses } from './passes.js'
+import { createProjects } from './projects.js'
 import { snapshot, studio, wordmark } from './textures.js'
 
 export function createScene(canvas, scroll, signal) {
@@ -15,6 +16,7 @@ export function createScene(canvas, scroll, signal) {
   }
 
   const camera = new PerspectiveCamera(45, 1, 0.1, 1000)
+  const flat = new OrthographicCamera(-4, 4, 4, -4, 0.1, 100)
   const pointer = new Vector2(0.5, 0.5)
   const previous = pointer.clone()
   const velocity = new Vector2()
@@ -26,7 +28,8 @@ export function createScene(canvas, scroll, signal) {
     uLoaded: { value: 0 }, blueprint: { value: null },
   }
   const passes = createPasses(renderer, uniforms)
-  const wall = createWall(uniforms)
+  const projects = createProjects(scroll.gallery, signal)
+  const wall = createWall(uniforms, projects.wall)
   const glass = glassMark(uniforms)
 
   function resize() {
@@ -37,6 +40,9 @@ export function createScene(canvas, scroll, signal) {
     renderer.getDrawingBufferSize(screen)
     passes.resize(screen.x, screen.y)
     camera.aspect = uniforms.aspect.value = width / height
+    flat.right = 4 * camera.aspect
+    flat.left = -flat.right
+    flat.updateProjectionMatrix()
     camera.fov = 31 + 18 / camera.aspect
     camera.updateProjectionMatrix()
     wall.resize(camera)
@@ -52,19 +58,28 @@ export function createScene(canvas, scroll, signal) {
   const vertical = new Vector3(0, 1, 0)
   let rotationWeight = 0
   let scrollSpeed = 0
+  let flatten = 0
   function updateView(dt) {
-    const { active, zoom } = scroll.state
+    const { zoom } = scroll.state
+    const active = scroll.state.active && scroll.gallery.outro < 1
     velocity.subVectors(pointer, previous)
     previous.copy(pointer)
     const x = pointer.x - 0.5
     const y = pointer.y - 0.5
-    camera.position.x += (x - camera.position.x) * dt * 3
-    camera.position.y += (y - camera.position.y) * dt * 3
+    camera.position.x += (x * projects.pointerWeight - camera.position.x) * dt * 3
+    camera.position.y += (y * projects.pointerWeight - camera.position.y) * dt * 3
     camera.position.z = 10 - zoom * 0.5
     const fov = 35 + 18 / camera.aspect - zoom * 4
-    if (camera.fov !== fov) {
+    if (camera.fov !== fov || flatten !== projects.flatten) {
       camera.fov = fov
       camera.updateProjectionMatrix()
+      flatten = projects.flatten
+      if (flatten > 0.001) {
+        const matrix = camera.projectionMatrix.elements
+        const target = flat.projectionMatrix.elements
+        for (let i = 0; i < matrix.length; i++) matrix[i] += (target[i] - matrix[i]) * flatten
+        camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+      }
     }
     camera.lookAt(0, 0, 0)
 
@@ -81,7 +96,7 @@ export function createScene(canvas, scroll, signal) {
       const angle = -0.5 * dt * rotationWeight - 0.001 * scrollSpeed
       glass.quaternion.premultiply(turn.setFromAxisAngle(vertical, angle))
     }
-    const spring = active ? 0.4 : 2
+    const spring = !active ? 2 : scroll.gallery.progress > 0 ? 0.1 : 0.4
     glass.quaternion.slerp(upright, dt * spring * (1 - 0.8 * rotationWeight))
   }
 
@@ -93,13 +108,14 @@ export function createScene(canvas, scroll, signal) {
     lastFrame = now
     const dt = Math.min(elapsed, 1 / 30)
     uniforms.time.value += elapsed
+    projects.update(dt)
     updateView(dt)
     wall.update(uniforms.time.value, dt, scroll)
     if (duration && progress < 1) {
       progress = Math.min(1, progress + dt / duration)
       uniforms.uLoaded.value = 1 - (1 - progress) ** 3
     }
-    passes.render(wall.scene, glass, camera)
+    passes.render(wall.scene, glass, projects.group, camera)
     if (progress === 1 && uniforms.blueprint.value) {
       uniforms.blueprint.value.dispose()
       uniforms.blueprint.value = null
@@ -114,6 +130,7 @@ export function createScene(canvas, scroll, signal) {
 
   function dispose() {
     cancelAnimationFrame(frame)
+    projects.dispose()
     wall.dispose()
     passes.dispose()
     for (const group of [wall.scene, glass]) {
@@ -123,6 +140,8 @@ export function createScene(canvas, scroll, signal) {
     uniforms.blueprint.value?.dispose()
     uniforms.studioMap.value.dispose()
     uniforms.lettering.value.dispose()
+    // The same canvas is reused when the motion preference changes.
+    renderer.resetState()
     renderer.dispose()
   }
 
@@ -134,11 +153,14 @@ export function createScene(canvas, scroll, signal) {
   const compiled = Promise.all([
     renderer.compileAsync(wall.scene, camera),
     renderer.compileAsync(glass, camera),
+    renderer.compileAsync(projects.group, camera),
     passes.compile(),
   ])
   const ready = Promise.race([compiled, new Promise(resolve => setTimeout(resolve, 2500))])
     .then(() => {
-      if (!signal.aborted) tick(performance.now())
+      if (signal.aborted) return
+      tick(performance.now())
+      projects.load()
     })
 
   return {

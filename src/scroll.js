@@ -1,6 +1,7 @@
 import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { createGallery } from './gallery.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -26,6 +27,8 @@ export function createScroll(main, signal) {
   const statement = main.querySelector('.statement')
   const stakes = main.querySelector('.stakes')
   const rail = main.querySelector('.progress-rail')
+  const [demand, proof] = rail.children
+  const gallery = createGallery(main, signal)
   const state = { active: false, progress: 0, zoom: 1, lettering: 1 }
   rail.inert = true
 
@@ -41,7 +44,7 @@ export function createScroll(main, signal) {
     }
     state.progress = progress
     const step = String(Math.floor(progress * 2))
-    if (rail.dataset.step !== step) rail.dataset.step = step
+    if (demand.dataset.step !== step) demand.dataset.step = step
     fade(intro, clamp(1 - progress / 0.035))
     fade(statement, windowOpacity(progress, 0, 0.08, 0.34, 0.1))
     fade(stakes, windowOpacity(progress, 0.52, 0.08, 0.86, 0.14))
@@ -56,18 +59,35 @@ export function createScroll(main, signal) {
   })
   update(trigger)
   lenis.on('scroll', ScrollTrigger.update)
-  rail.querySelector('button').addEventListener('click', () => {
-    lenis.scrollTo(trigger.start, {
+  function navigate(target) {
+    lenis.scrollTo(target, {
       duration: 1.2,
       easing: t => Math.min(1, 1.001 - 2 ** (-10 * t)),
     })
-  }, { signal })
+  }
+  demand.querySelector('button').addEventListener('click', () => navigate(trigger.start), { signal })
+  proof.querySelector('button').addEventListener('click', () => navigate(gallery.start), { signal })
+
+  // Cancel both kinds of momentum as soon as the mobile menu opens.
+  function syncMenu() {
+    if (main.inert) {
+      gallery.pause()
+      lenis.stop()
+    } else {
+      lenis.start()
+      gallery.resume()
+    }
+  }
+  const menuObserver = new MutationObserver(syncMenu)
+  menuObserver.observe(main, { attributeFilter: ['inert'] })
+  if (main.inert) syncMenu()
 
   signal.addEventListener('abort', () => {
+    menuObserver.disconnect()
     gsap.killTweensOf(state)
     trigger.kill()
     lenis.destroy()
-    delete rail.dataset.step
+    delete demand.dataset.step
     for (const element of [intro, news, cue, statement, stakes, rail]) {
       element.style.removeProperty('opacity')
       element.inert = false
@@ -77,12 +97,8 @@ export function createScroll(main, signal) {
   // Advance Lenis on the same animation frame as Three.js.
   return {
     state,
-    frame(now) {
-      // Opening the menu must also cancel any scroll already in motion.
-      if (main.inert) lenis.stop()
-      else lenis.start()
-      lenis.raf(now)
-    },
+    gallery: gallery.state,
+    frame(now) { lenis.raf(now) },
     get velocity() { return lenis.velocity },
     get pages() { return lenis.scroll / innerHeight },
   }

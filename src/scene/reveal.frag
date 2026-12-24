@@ -1,9 +1,15 @@
-uniform sampler2D sceneColor, bloom, blueprint;
+uniform sampler2D sceneColor, bloom, blueprint, projects;
+uniform bool showProjects;
 uniform float uLoaded, aspect;
 varying vec2 st;
 
 vec3 illuminated(vec2 p) {
-  return 1.3 * (texture2D(sceneColor, p).rgb + 0.25 * texture2D(bloom, p).rgb);
+  vec3 base = texture2D(sceneColor, p).rgb + 0.25 * texture2D(bloom, p).rgb;
+  if (showProjects) {
+    vec4 panels = texture2D(projects, p);
+    base = mix(base, panels.rgb, panels.a);
+  }
+  return 1.3 * base;
 }
 
 void main() {

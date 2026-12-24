@@ -132,8 +132,10 @@ export function createPasses(renderer, shared) {
   const isolate = pass(threshold, { source: { value: mixed.texture } })
   const blurX = pass(blur, { source: { value: glow.texture }, axis: { value: new Vector2(1/256, 0) } })
   const blurY = pass(blur, { source: { value: temp.texture }, axis: { value: new Vector2(0, 1/256) } })
+  const showProjects = { value: false }
   const composite = pass(reveal, {
     sceneColor: { value: mixed.texture }, bloom: { value: glow.texture },
+    projects: { value: scene.texture }, showProjects,
   })
 
   function resize(width, height) {
@@ -145,7 +147,7 @@ export function createPasses(renderer, shared) {
     }
   }
 
-  function render(wall, glass, view) {
+  function render(wall, glass, projects, view) {
     generateFlow(flow)
     paint(panels)
     drift(current)
@@ -167,6 +169,14 @@ export function createPasses(renderer, shared) {
     isolate(glow)
     blurX(temp)
     blurY(glow)
+    // Reuse the scene buffer after bloom so the panels stay sharp over the X.
+    showProjects.value = projects.visible
+    if (projects.visible) {
+      renderer.setRenderTarget(scene)
+      renderer.setClearAlpha(0)
+      renderer.render(projects, view)
+      renderer.setClearAlpha(1)
+    }
     composite(null)
   }
 

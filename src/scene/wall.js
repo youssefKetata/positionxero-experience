@@ -39,8 +39,10 @@ function panels() {
 const panelVertex = bend + `
   attribute vec3 tile, seed;
   uniform sampler2D wake;
-  uniform float blackout, blackoutSeed, shift, shiftSeed, aspect, title;
+  uniform float blackout, blackoutSeed, shift, shiftSeed, aspect, title, travel, wipe;
   varying vec2 panelUV, fieldUV, sampleUV, titleUV;
+  varying vec4 workUV;
+  varying float coverage;
   varying vec3 id;
   varying float dark, glow;
 
@@ -51,15 +53,25 @@ const panelVertex = bend + `
     vec4 clip = projectionMatrix * modelViewMatrix * vec4(point, 0., 1.);
     return clip.xy / clip.w * 0.5 + 0.5;
   }
+  vec2 cover(vec2 p) {
+    float ratio = aspect * 9. / 16.;
+    return 0.5 + (p - 0.5) * min(vec2(ratio, 1. / ratio), 1.);
+  }
   void main() {
     vec2 flatPoint = tile.xy + position.xy * (tile.z - 0.006);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(cylinder(flatPoint), 1.);
     panelUV = uv;
     fieldUV = tile.xy + 0.5 + (uv - 0.5) * tile.z;
     id = seed;
-    glow = length(texture2D(wake, project(tile.xy * diameter)).xy);
+    vec2 projected = project(tile.xy * diameter);
+    glow = length(texture2D(wake, projected).xy);
     dark = step(random(seed.xy + floor(blackoutSeed * 5.) / 5.), blackout);
     sampleUV = project(flatPoint * diameter * 0.5);
+    coverage = smoothstep(0., 0.3, 6.4 * travel - projected.x) * (1. - smoothstep(0.9, 1., travel));
+    float row = 0.5 - random(seed.yz);
+    float remaining = 1. - wipe;
+    workUV.xy = cover(sampleUV + vec2(-0.5 * wipe, row * wipe * wipe));
+    workUV.zw = cover(sampleUV + vec2(0.5 * remaining, row * remaining * remaining));
     vec2 key = seed.xy + floor(shiftSeed * 5.) / 5.;
     if (random(key) < 0.5) sampleUV += (vec2(random(key), random(key + 10.)) - 0.5) * shift;
 
@@ -95,10 +107,10 @@ const gridCrosses = `
     gl_FragColor = vec4(vec3(1.), 0.3 * crosshair);
   }`
 
-export function createWall(shared) {
+export function createWall(shared, projects) {
   const scene = new Scene()
   const uniforms = {
-    ...shared, diameter: { value: 1 }, imprintStyle: { value: 0 },
+    ...shared, ...projects, diameter: { value: 1 }, imprintStyle: { value: 0 },
     shift: { value: 0 }, shiftSeed: { value: 0 },
     blackout: { value: 0 }, blackoutSeed: { value: 0 },
     gridOffset: { value: 0 }, signOpacity: { value: 1 },

@@ -181,9 +181,9 @@ body:has(.menu:not([inert])) {
 
 .progress-rail [aria-current] { color: var(--paper); }
 .progress-rail [aria-current]::before { background: var(--cyan); }
-.progress-rail[data-step="1"] [aria-current]::after,
-.progress-rail[data-step="2"] [aria-current]::after { background: #74818c; }
-.progress-rail[data-step="2"] [aria-current]::after { box-shadow: 30px 0 #74818c; }
+.progress-rail [data-step="1"]::after,
+.progress-rail [data-step="2"]::after { background: #74818c; }
+.progress-rail [data-step="2"]::after { box-shadow: 30px 0 #74818c; }
 
 .progress-rail button {
   display: block;
