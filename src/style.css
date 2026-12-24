@@ -1,0 +1,40 @@
+body {
+  margin: 0;
+  background: #050609;
+  color: #c8cdd4;
+  font: 13px/1.4 "Courier New", monospace;
+}
+
+main {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  user-select: none;
+}
+
+.trail {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 100;
+}
+
+.trail span {
+  position: absolute;
+  font: bold 13px/12px "Courier New", monospace;
+  white-space: pre;
+  text-shadow: 0 0 4px currentColor;
+}
+
+main p {
+  transition: opacity 0.5s 1s;
+}
+
+body:has(.trail span) main p {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
