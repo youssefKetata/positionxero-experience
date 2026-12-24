@@ -1,0 +1,133 @@
+import {
+  Euler, PerspectiveCamera, Quaternion, Vector2, WebGLRenderer,
+} from 'three'
+import { glassMark } from './glass.js'
+import { createWall } from './wall.js'
+import { createPasses } from './passes.js'
+import { snapshot, studio, wordmark } from './textures.js'
+
+export function createScene(canvas, signal) {
+  const renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' })
+  if (!renderer.extensions.has('EXT_color_buffer_float') &&
+      !renderer.extensions.has('EXT_color_buffer_half_float')) {
+    renderer.dispose()
+    throw new Error('Floating-point render targets are unavailable')
+  }
+
+  const camera = new PerspectiveCamera(45, 1, 0.1, 1000)
+  const pointer = new Vector2(0.5, 0.5)
+  const previous = pointer.clone()
+  const velocity = new Vector2()
+  const screen = new Vector2()
+  const uniforms = {
+    aspect: { value: 1 }, resolution: { value: screen }, time: { value: 0 },
+    pointer: { value: pointer }, velocity: { value: velocity },
+    studioMap: { value: studio() }, lettering: { value: wordmark() },
+    uLoaded: { value: 0 }, blueprint: { value: null },
+  }
+  const passes = createPasses(renderer, uniforms)
+  const wall = createWall(uniforms)
+  const glass = glassMark(uniforms)
+
+  function resize() {
+    const width = Math.max(1, canvas.clientWidth)
+    const height = Math.max(1, canvas.clientHeight)
+    renderer.setPixelRatio(Math.min(1.5, devicePixelRatio))
+    renderer.setSize(width, height, false)
+    renderer.getDrawingBufferSize(screen)
+    passes.resize(screen.x, screen.y)
+    camera.aspect = uniforms.aspect.value = width / height
+    camera.fov = 31 + 18 / camera.aspect
+    camera.updateProjectionMatrix()
+    wall.resize(camera)
+  }
+
+  function move(event) {
+    pointer.set(event.clientX / innerWidth, 1 - event.clientY / innerHeight)
+  }
+
+  const impulse = new Euler()
+  const turn = new Quaternion()
+  const upright = new Quaternion()
+  function updateView(dt) {
+    velocity.subVectors(pointer, previous)
+    previous.copy(pointer)
+    const x = pointer.x - 0.5
+    const y = pointer.y - 0.5
+    camera.position.x += (x - camera.position.x) * dt * 3
+    camera.position.y += (y - camera.position.y) * dt * 3
+    camera.position.z = 9.5
+    camera.lookAt(0, 0, 0)
+
+    const strength = 0.2 * Math.max(0, 1 - 3 * Math.hypot(x, y))
+    impulse.x = (impulse.x - velocity.y * strength) * (1 - dt)
+    impulse.y = (impulse.y + velocity.x * strength) * (1 - dt)
+    glass.quaternion.premultiply(turn.setFromEuler(impulse)).slerp(upright, dt * 2)
+  }
+
+  let frame, lastFrame
+  let progress = 0
+  let duration = 0
+  function render(now) {
+    const elapsed = lastFrame === undefined ? 0 : Math.max(0, (now - lastFrame) / 1000)
+    lastFrame = now
+    const dt = Math.min(elapsed, 1 / 30)
+    uniforms.time.value += elapsed
+    updateView(dt)
+    wall.update(uniforms.time.value)
+    if (duration && progress < 1) {
+      progress = Math.min(1, progress + dt / duration)
+      uniforms.uLoaded.value = 1 - (1 - progress) ** 3
+    }
+    passes.render(wall.scene, glass, camera)
+    if (progress === 1 && uniforms.blueprint.value) {
+      uniforms.blueprint.value.dispose()
+      uniforms.blueprint.value = null
+    }
+  }
+
+  function tick(now) {
+    render(now)
+    frame = requestAnimationFrame(tick)
+  }
+
+  function dispose() {
+    cancelAnimationFrame(frame)
+    passes.dispose()
+    for (const group of [wall.scene, glass]) {
+      for (const mesh of group.children) mesh.geometry.dispose()
+      for (const material of new Set(group.children.map(mesh => mesh.material))) material.dispose()
+    }
+    uniforms.blueprint.value?.dispose()
+    uniforms.studioMap.value.dispose()
+    uniforms.lettering.value.dispose()
+    renderer.dispose()
+  }
+
+  signal.addEventListener('abort', dispose, { once: true })
+  window.addEventListener('pointermove', move, { passive: true, signal })
+  window.addEventListener('resize', resize, { signal })
+  document.addEventListener('visibilitychange', () => { lastFrame = undefined }, { signal })
+  resize()
+  const compiled = Promise.all([
+    renderer.compileAsync(wall.scene, camera),
+    renderer.compileAsync(glass, camera),
+    passes.compile(),
+  ])
+  const ready = Promise.race([compiled, new Promise(resolve => setTimeout(resolve, 2500))])
+    .then(() => {
+      if (!signal.aborted) tick(performance.now())
+    })
+
+  return {
+    ready,
+    setBlueprint(source) {
+      uniforms.blueprint.value = snapshot(source)
+      // Present the same drawing under the overlay before its first fade frame.
+      render(performance.now())
+    },
+    reveal(seconds) {
+      duration = seconds
+    },
+  }
+}
