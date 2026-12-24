@@ -4,7 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Position Xero — Experience</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/hero.css" />
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
@@ -14,12 +16,90 @@
       </div>
       <div class="loader__text" hidden>Web development &amp; SEO for service businesses.</div>
     </div>
-    <main aria-label="Position Xero">
-      <canvas class="scene" aria-hidden="true"></canvas>
-      <svg class="fallback" viewBox="-51 -45 102 90" aria-hidden="true">
-        <polygon fill="none" stroke="currentColor" stroke-width="1.5" />
-      </svg>
-    </main>
+    <div class="hero" inert>
+      <header class="header">
+        <a class="brand" href="https://www.positionxero.com/" aria-label="Position Xero home">
+          <svg viewBox="0 0 100 88" width="22" height="19" aria-hidden="true">
+            <path fill="currentColor" d="M0 0h30l20 30L70 0h30L65 44l35 44H70L50 58 30 88H0l35-44Z" />
+          </svg>
+          <span>POSITION&nbsp;XERO</span>
+        </a>
+        <nav class="primary-nav" aria-label="Primary">
+          <a href="https://www.positionxero.com/packages">Packages</a>
+          <a href="https://www.positionxero.com/blog/">Blog</a>
+          <a href="https://www.positionxero.com/work">Work</a>
+          <a href="https://www.positionxero.com/about">About</a>
+          <a href="https://www.positionxero.com/cognexa">Cognexa</a>
+        </nav>
+        <div class="header-actions">
+          <a class="contact" href="https://wa.me/27662412155?text=Hi%20Position%20Xero%2C%20I%27d%20like%20a%20website%20for%20my%20business." target="_blank" rel="noopener">
+            <span>WhatsApp us</span>
+            <span aria-hidden="true">WhatsApp us</span>
+          </a>
+          <button type="button" class="menu-toggle" aria-controls="mobile-menu" aria-expanded="false" aria-label="Open menu"></button>
+        </div>
+      </header>
+
+      <div class="menu" id="mobile-menu" inert>
+        <div class="menu-panel">
+          <nav class="menu-links" aria-label="Mobile">
+            <a href="https://www.positionxero.com/">Home</a>
+            <a href="https://www.positionxero.com/packages">Packages</a>
+            <a href="https://www.positionxero.com/how-we-work">How we work</a>
+            <a href="https://www.positionxero.com/web-design-south-africa">Web Development</a>
+            <a href="https://www.positionxero.com/seo-south-africa">SEO</a>
+            <a href="https://www.positionxero.com/packages#more">Something more?</a>
+            <a href="https://www.positionxero.com/packages#more">Ads</a>
+            <a href="https://www.positionxero.com/blog/">Blog</a>
+            <a href="https://www.positionxero.com/work">Work</a>
+            <a href="https://www.positionxero.com/about">About</a>
+            <a href="https://www.positionxero.com/cognexa">Cognexa</a>
+            <a href="https://wa.me/27662412155?text=Hi%20Position%20Xero%2C%20I%27d%20like%20a%20website%20for%20my%20business." target="_blank" rel="noopener">WhatsApp us</a>
+          </nav>
+          <nav class="social-links" aria-label="Social">
+            <a href="https://www.positionxero.com/blog/">Blog</a>
+            <a href="https://www.instagram.com/positionxero" target="_blank" rel="noopener">Instagram</a>
+            <a href="https://www.facebook.com/profile.php?id=61596318826336" target="_blank" rel="noopener">Facebook</a>
+            <a href="https://www.tiktok.com/@positionxero" target="_blank" rel="noopener">TikTok</a>
+            <a href="https://www.linkedin.com/company/position-xero/" target="_blank" rel="noopener">LinkedIn</a>
+          </nav>
+        </div>
+      </div>
+
+      <main>
+        <canvas class="scene" aria-hidden="true"></canvas>
+        <svg class="fallback" viewBox="-51 -45 102 90" aria-hidden="true">
+          <polygon fill="none" stroke="currentColor" stroke-width="1.5" />
+        </svg>
+        <section class="intro" aria-labelledby="headline">
+          <div class="intro-copy">
+            <p class="eyebrow">Specialists in</p>
+            <h1 id="headline">Web design <span>and SEO.</span></h1>
+            <p class="summary">Websites that bring in enquiries, and search work that gets you found.</p>
+            <a class="packages" href="https://www.positionxero.com/packages">See the packages</a>
+          </div>
+        </section>
+        <aside class="news" aria-labelledby="news-title">
+          <h2 id="news-title">News</h2>
+          <div class="news-item">
+            <time datetime="2026-12-16">2026 12.16</time>
+            <a href="https://www.positionxero.com/blog/local-or-national-seo">Local SEO or national SEO: which does your business need?</a>
+          </div>
+          <div class="news-item">
+            <time datetime="2026-12-09">2026 12.09</time>
+            <a href="https://www.positionxero.com/blog/does-blogging-help-seo">Does blogging still help SEO for a small business website?</a>
+          </div>
+          <div class="news-item">
+            <time datetime="2026-12-08">2026 12.08</time>
+            <a href="https://www.positionxero.com/blog/pay-monthly-website-south-africa">Paying for your website monthly: what to check before you sign</a>
+          </div>
+        </aside>
+        <div class="scroll-cue" aria-hidden="true">
+          Scroll to explore
+          <span class="scroll-track"></span>
+        </div>
+      </main>
+    </div>
     <div class="trail" aria-hidden="true"></div>
   </body>
 </html>

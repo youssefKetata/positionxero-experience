@@ -17,7 +17,9 @@
   "homepage": "https://github.com/youssefKetata/positionxero-experience#readme",
   "private": true,
   "dependencies": {
+    "@fontsource/archivo": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/inter": "^5.3.2",
     "gsap": "^3.15.1",
     "three": "^0.188.0"
   },
