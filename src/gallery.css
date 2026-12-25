@@ -142,7 +142,6 @@ main:not(.has-scroll) .project { margin: 24px 0 64px; }
   .gallery { --top: 84px; --offset: 26px; }
   .has-scroll .project { width: min(88vw, 540px); }
   .project-result { margin-bottom: 10px; }
-  .project-result b { font-size: 24px; }
-  .project h2 { font-size: 28px; }
+  .project h2 { margin-bottom: 4px; }
   .project p { margin-bottom: 10px; }
 }

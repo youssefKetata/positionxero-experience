@@ -102,23 +102,23 @@ export function drawBlueprint(ctx, guides, logo) {
   ctx.fillStyle = '#000'
   ctx.fillRect(0, 0, width, height)
   ctx.lineWidth = weight
-  const vertical = phase(0, 0.11)
-  line(cx, y(0.26), cx, y(0.74), vertical, faint, dashed)
+  line(cx, y(0.26), cx, y(0.74), phase(0, 0.5), faint, dashed)
   for (const edge of [left, right]) {
-    line(x(edge), y(0.2), x(edge), y(0.78), vertical, faint, dashed)
+    line(x(edge), y(0.2), x(edge), y(0.78), phase(0.06, 0.62), faint, dashed)
   }
-  const horizontal = phase(0.045, 0.33)
   rows.forEach((row, i) => {
+    const delay = i * 0.03
+    const horizontal = phase(0.08 + delay, 0.76 + delay)
     const start = x(i % 2 ? -0.1 : 1.1)
     const end = x(i % 2 ? 1.1 : -0.1)
     line(start, y(row), end, y(row), horizontal, i === 0 ? bright : faint)
   })
-  circle(0.2386, phase(0.045, 0.44), weight)
-  diagonals(left, right, phase(0.24, 0.44))
-  diagonals(right, left, phase(0.1, 0.27))
-  circle(0.1186, phase(0.17, 0.44), Math.max(1, size / 1600))
+  circle(0.2386, phase(0.12, 1), weight)
+  diagonals(left, right, phase(0.55, 1))
+  diagonals(right, left, phase(0.32, 0.77))
+  circle(0.1186, phase(0.39, 1), Math.max(1, size / 1600))
   const radius = size * 0.24
-  const cross = phase(0.19, 0.41)
+  const cross = phase(0.43, 0.93)
   line(cx - radius, cy - radius, cx + radius, cy + radius, cross, faint, dashed)
   line(cx + radius, cy - radius, cx - radius, cy + radius, cross, faint, dashed)
 

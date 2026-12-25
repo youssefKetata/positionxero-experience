@@ -64,6 +64,23 @@ export function createScroll(main, signal) {
   })
   update(trigger)
   lenis.on('scroll', ScrollTrigger.update)
+
+  // In the last chapters a deliberate reversal brings the header back.
+  // Accumulate small wheel or touch deltas without reacting to jitter.
+  const header = main.closest('.hero').querySelector('.header')
+  let previous = lenis.scroll
+  let travel = 0
+  let down = false
+  lenis.on('scroll', ({ scroll }) => {
+    const delta = scroll - previous
+    previous = scroll
+    if (!delta) return
+    travel = travel * delta > 0 ? travel + delta : delta
+    if (Math.abs(travel) < 8 || down === (travel > 0)) return
+    down = travel > 0
+    header.classList.toggle('scrolling-down', down)
+  })
+
   function navigate(target) {
     lenis.scrollTo(target, {
       duration: 1.2,
@@ -91,6 +108,7 @@ export function createScroll(main, signal) {
 
   signal.addEventListener('abort', () => {
     menuObserver.disconnect()
+    header.classList.remove('scrolling-down')
     gsap.killTweensOf(state)
     trigger.kill()
     lenis.destroy()

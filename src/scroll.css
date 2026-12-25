@@ -199,18 +199,19 @@ body:has(.menu:not([inert])) {
 /* Leave room for the header and rail on shallow laptop and landscape screens. */
 @media (min-width: 769px) and (max-height: 820px) {
   .statement { bottom: 12vh; }
-  .statement h2 { font-size: min(4.4vw, 8.5vh, 68px); }
-  .stakes p { font-size: clamp(21px, min(2.1vw, 3.5vh), 33px); }
+  .stakes { top: 24vh; }
 }
 
 @media (min-width: 769px) and (max-height: 710px) {
   .header { padding-block: 20px; }
   .progress-rail { bottom: 14px; }
-  .statement h2 { font-size: min(4.4vw, 8vh); }
+  .statement h2 { margin-bottom: 12px; }
 }
 
 @media (min-width: 769px) and (max-height: 710px), (max-height: 500px) {
   .has-scroll .stakes { top: 50%; transform: translateY(-50%); }
+  .stakes p { margin-bottom: 10px; }
+  .stakes strong { margin-top: 16px; }
 }
 
 @media (max-width: 768px) {

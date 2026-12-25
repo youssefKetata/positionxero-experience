@@ -8,7 +8,7 @@ import { createProjects } from './projects.js'
 import { chapterScene } from './chapters.js'
 import { snapshot, studio, wordmark } from './textures.js'
 
-export function createScene(canvas, scroll, signal) {
+export function createScene(canvas, scroll, signal, drawing) {
   const renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' })
   if (!renderer.extensions.has('EXT_color_buffer_float') &&
       !renderer.extensions.has('EXT_color_buffer_half_float')) {
@@ -22,11 +22,12 @@ export function createScene(canvas, scroll, signal) {
   const previous = pointer.clone()
   const velocity = new Vector2()
   const screen = new Vector2()
+  let progress = drawing ? 0 : 1
   const uniforms = {
     aspect: { value: 1 }, resolution: { value: screen }, time: { value: 0 },
     pointer: { value: pointer }, velocity: { value: velocity },
     studioMap: { value: studio() }, lettering: { value: wordmark() },
-    uLoaded: { value: 0 }, blueprint: { value: null },
+    uLoaded: { value: progress }, blueprint: { value: null },
   }
   const passes = createPasses(renderer, uniforms)
   const projects = createProjects(scroll.gallery, signal)
@@ -104,7 +105,6 @@ export function createScene(canvas, scroll, signal) {
   }
 
   let frame, lastFrame
-  let progress = 0
   let duration = 0
   function render(now) {
     const elapsed = lastFrame === undefined ? 0 : Math.max(0, (now - lastFrame) / 1000)
@@ -169,17 +169,13 @@ export function createScene(canvas, scroll, signal) {
   const ready = Promise.race([compiled, new Promise(resolve => setTimeout(resolve, 2500))])
     .then(() => {
       if (signal.aborted) return
+      if (drawing) uniforms.blueprint.value = snapshot(drawing)
       tick(performance.now())
       projects.load()
     })
 
   return {
     ready,
-    setBlueprint(source) {
-      uniforms.blueprint.value = snapshot(source)
-      // Present the same drawing under the overlay before its first fade frame.
-      render(performance.now())
-    },
     reveal(seconds) {
       duration = seconds
     },

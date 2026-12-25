@@ -51,7 +51,6 @@ function drawHeading(element) {
 
 export function createChapters(main, signal, navigate) {
   const hero = main.closest('.hero')
-  const header = hero.querySelector('.header')
   const rail = main.querySelector('.progress-rail')
   const links = [...rail.children]
   const buttons = [...rail.querySelectorAll('button')]
@@ -80,7 +79,6 @@ export function createChapters(main, signal, navigate) {
     hero.classList.toggle('light', t > 0 && t < 9.5)
     hero.classList.toggle('past', footer)
     hero.classList.toggle('no-rail', hidden)
-    if (header.inert !== footer) header.inert = footer
     for (const button of buttons) {
       if (button.disabled !== hidden) button.disabled = hidden
     }
@@ -165,7 +163,6 @@ export function createChapters(main, signal, navigate) {
     trigger.kill()
     gsap.killTweensOf(sections)
     hero.classList.remove('light', 'past', 'no-rail')
-    header.inert = false
     for (const link of links.slice(2)) {
       delete link.dataset.step
     }
