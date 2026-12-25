@@ -2,6 +2,7 @@ import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { createGallery } from './gallery.js'
+import { createChapters } from './chapters.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -28,7 +29,9 @@ export function createScroll(main, signal) {
   const stakes = main.querySelector('.stakes')
   const rail = main.querySelector('.progress-rail')
   const [demand, proof] = rail.children
+  let selected = demand
   const gallery = createGallery(main, signal)
+  const chapters = createChapters(main, signal, navigate)
   const state = { active: false, progress: 0, zoom: 1, lettering: 1 }
   rail.inert = true
 
@@ -72,10 +75,12 @@ export function createScroll(main, signal) {
   function syncMenu() {
     if (main.inert) {
       gallery.pause()
+      chapters.pause()
       lenis.stop()
     } else {
       lenis.start()
       gallery.resume()
+      chapters.resume()
     }
   }
   const menuObserver = new MutationObserver(syncMenu)
@@ -87,6 +92,8 @@ export function createScroll(main, signal) {
     gsap.killTweensOf(state)
     trigger.kill()
     lenis.destroy()
+    selected.removeAttribute('aria-current')
+    demand.setAttribute('aria-current', 'step')
     delete demand.dataset.step
     for (const element of [intro, news, cue, statement, stakes, rail]) {
       element.style.removeProperty('opacity')
@@ -98,7 +105,18 @@ export function createScroll(main, signal) {
   return {
     state,
     gallery: gallery.state,
-    frame(now) { lenis.raf(now) },
+    chapters,
+    frame(now, dt) {
+      lenis.raf(now)
+      chapters.frame(dt)
+      const index = chapters.state.section || (gallery.state.progress > 0 ? 1 : 0)
+      const next = rail.children[index]
+      if (next !== selected) {
+        selected.removeAttribute('aria-current')
+        next.setAttribute('aria-current', 'step')
+        selected = next
+      }
+    },
     get velocity() { return lenis.velocity },
     get pages() { return lenis.scroll / innerHeight },
   }

@@ -1,6 +1,6 @@
 import {
   BufferGeometry, Float32BufferAttribute, HalfFloatType, Mesh, OrthographicCamera,
-  RepeatWrapping, ShaderMaterial, Vector2, WebGLRenderTarget,
+  RepeatWrapping, ShaderMaterial, SRGBColorSpace, UnsignedByteType, Vector2, WebGLRenderTarget,
 } from 'three'
 import noise from './flow.frag?raw'
 import reveal from './reveal.frag?raw'
@@ -45,13 +45,32 @@ const wakeShader = `
   }`
 
 const vignette = `
-  uniform sampler2D source, wake;
+  uniform sampler2D source, wake, daylight, services;
+  uniform vec2 resolution;
+  uniform float light, wipeBlur, cover;
   varying vec2 st;
   void main() {
     vec2 displacement = texture2D(wake, st).xy;
-    vec3 color = texture2D(source, st + displacement * 0.01).rgb;
-    color *= 1. - smoothstep(0., 1.2, length(st - 0.5));
-    gl_FragColor = vec4(color * (1. + 0.8 * length(displacement)), 1.);
+    vec2 drift = displacement * 0.01;
+    float radius = length(st - 0.5);
+    float glow = length(displacement);
+    vec3 color = vec3(0.);
+    if (light < 1.) {
+      color = texture2D(source, st + drift).rgb;
+      color *= (1. - smoothstep(0., 1.2, radius)) * (1. + 0.8 * glow);
+    }
+    float vignette = 1. - smoothstep(0.3, 1.5, radius);
+    if (light > 0. && cover < 1.) {
+      vec3 paper = texture2D(daylight, st - drift).rgb;
+      float width = 1. / resolution.y + abs(wipeBlur) * 0.2;
+      float boundary = light * (1. + width) - dot(st, vec2(0.22, 0.78));
+      color = mix(color, paper * vignette * (1. + 0.15 * glow), smoothstep(0., width, boundary));
+    }
+    if (cover > 0.) {
+      vec3 reel = texture2D(services, st + drift).rgb;
+      color = mix(color, reel * vignette * (1. + 0.8 * glow), cover);
+    }
+    gl_FragColor = vec4(color, 1.);
   }`
 
 const threshold = `
@@ -110,6 +129,10 @@ export function createPasses(renderer, shared) {
   const panels = target(1, { wrapS: RepeatWrapping, wrapT: RepeatWrapping })
   const behind = target(512)
   const scene = target(1, { depthBuffer: true })
+  const daylight = target(1, { depthBuffer: true })
+  // The service images and grid stay in [0, 1]. Keep shadow detail in sRGB
+  // at four bytes per pixel and reserve HDR targets for the glass and glints.
+  const services = target(1, { type: UnsignedByteType, colorSpace: SRGBColorSpace })
   const mixed = target()
   const glow = target()
   const temp = target()
@@ -128,7 +151,11 @@ export function createPasses(renderer, shared) {
     varying vec2 st;
     void main() { gl_FragColor = texture2D(source, st); }
   `, { source: { value: scene.texture } })
-  const shade = pass(vignette, { source: { value: scene.texture } })
+  const light = { value: 0 }, wipeBlur = { value: 0 }, cover = { value: 0 }
+  const shade = pass(vignette, {
+    source: { value: scene.texture }, daylight: { value: daylight.texture },
+    services: { value: services.texture }, light, wipeBlur, cover,
+  })
   const isolate = pass(threshold, { source: { value: mixed.texture } })
   const blurX = pass(blur, { source: { value: glow.texture }, axis: { value: new Vector2(1/256, 0) } })
   const blurY = pass(blur, { source: { value: temp.texture }, axis: { value: new Vector2(0, 1/256) } })
@@ -140,6 +167,8 @@ export function createPasses(renderer, shared) {
 
   function resize(width, height) {
     scene.setSize(width, height)
+    daylight.setSize(width, height)
+    services.setSize(width, height)
     mixed.setSize(width, height)
     panels.setSize(Math.max(1, Math.round(width * 0.4)), Math.max(1, Math.round(height * 0.4)))
     for (const buffer of [temp, glow]) {
@@ -147,23 +176,31 @@ export function createPasses(renderer, shared) {
     }
   }
 
-  function render(wall, glass, projects, view) {
-    generateFlow(flow)
-    paint(panels)
+  function render(wall, glass, projects, view, chapters, scroll) {
+    const state = scroll.chapters.state
+    if (state.finished) return
+    light.value = state.light
+    wipeBlur.value = state.blur
+    cover.value = state.cover
+    if (state.light < 1 || (state.dive > 0 && state.cover < 1)) generateFlow(flow)
     drift(current)
     shared.wake.value = current.texture
     const old = previous
     previous = current
     current = old
 
-    renderer.setRenderTarget(scene)
-    renderer.render(wall, view)
-    // The glass samples a separate, deliberately lower resolution copy.
-    copy(behind)
-    renderer.setRenderTarget(scene)
-    renderer.autoClear = false
-    renderer.render(glass, view)
-    renderer.autoClear = true
+    if (state.light < 1) {
+      paint(panels)
+      renderer.setRenderTarget(scene)
+      renderer.render(wall, view)
+      // The glass samples a separate, deliberately lower resolution copy.
+      copy(behind)
+      renderer.setRenderTarget(scene)
+      renderer.autoClear = false
+      renderer.render(glass, view)
+      renderer.autoClear = true
+    }
+    chapters.render(renderer, daylight, services, scroll.pages)
 
     shade(mixed)
     isolate(glow)
@@ -187,7 +224,7 @@ export function createPasses(renderer, shared) {
   }
 
   return {
-    render, resize, dispose,
+    render, resize, dispose, serviceTexture: services.texture,
     compile: () => Promise.all(meshes.map(mesh => renderer.compileAsync(mesh, camera))),
   }
 }

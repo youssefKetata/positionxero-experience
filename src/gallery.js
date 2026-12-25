@@ -43,7 +43,7 @@ export function createGallery(main, signal) {
   const layer = gallery.querySelector('.project-details')
   const captions = Array.from(layer.querySelectorAll('.project'), projectCaption)
   const images = [...layer.querySelectorAll('img')]
-  const [demand, proof] = main.querySelector('.progress-rail').children
+  const proof = main.querySelector('.progress-rail').children[1]
   const state = { images, progress: 0, outro: 0 }
   gallery.style.setProperty('--projects', captions.length)
   layer.inert = true
@@ -57,11 +57,6 @@ export function createGallery(main, signal) {
     if (layer.inert === visible) layer.inert = !visible
     const step = String(Math.floor(progress * 2))
     if (proof.dataset.step !== step) proof.dataset.step = step
-    if (proof.hasAttribute('aria-current') !== (progress > 0)) {
-      const [active, inactive] = progress > 0 ? [proof, demand] : [demand, proof]
-      active.setAttribute('aria-current', 'step')
-      inactive.removeAttribute('aria-current')
-    }
 
     if (!panelHeight) return
     const distance = progress * (end - start) - viewport / 2
@@ -107,8 +102,6 @@ export function createGallery(main, signal) {
     for (const caption of captions) caption.dispose()
     layer.inert = false
     gallery.style.removeProperty('--projects')
-    demand.setAttribute('aria-current', 'step')
-    proof.removeAttribute('aria-current')
     delete proof.dataset.step
   }, { once: true })
 

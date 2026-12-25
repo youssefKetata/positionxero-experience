@@ -9,6 +9,7 @@ import { playLoader } from './loader.js'
 import { attachBinaryTrail } from './trail.js'
 import { xPoints } from './mark.js'
 import { initMenu } from './menu.js'
+import { initCalculator } from './calculator.js'
 
 // The development loader always replays against the opening view.
 if (import.meta.env.DEV) history.scrollRestoration = 'manual'
@@ -18,6 +19,7 @@ const hero = document.querySelector('.hero')
 const overlay = document.querySelector('.loader')
 main.querySelector('polygon').setAttribute('points', xPoints(100, 88).join(' '))
 initMenu()
+initCalculator(main.querySelector('.tool'))
 
 async function startIntro(signal) {
   main.classList.add('has-scroll')

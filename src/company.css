@@ -1,0 +1,94 @@
+.company, .closing {
+  position: relative;
+  width: 100%;
+  background: var(--ink);
+  z-index: 1;
+  user-select: text;
+}
+
+.company { padding: 14vh 5vw 10vh; }
+.company section { max-width: 1080px; margin: auto; }
+.company section + section { margin-top: 12vh; }
+.company .caption { letter-spacing: .28em; margin-bottom: 14px; }
+.company h2, .offer h2 { font: 700 clamp(26px,3.4vw,48px)/1.08 var(--display); max-width: 22ch; letter-spacing: -.02em; }
+.company .context { margin-top: 18px; font-size: 15px; line-height: 1.8; color: var(--muted); max-width: 68ch; }
+.facts, .directory { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 46px; }
+.facts, .sectors { grid-template-columns: repeat(4, 1fr); }
+.facts { margin-top: 40px; gap: 28px; padding-block: 28px; border-block: 1px solid #ffffff38; }
+.facts dt { font: 700 clamp(26px,3vw,38px) var(--display); letter-spacing: -.02em; }
+.facts dd { margin-top: 8px; font-size: 12px; line-height: 1.7; color: #89939d; }
+.terms { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; list-style: none; }
+.terms li { font: 10px var(--mono); letter-spacing: .12em; color: var(--muted); text-transform: uppercase; border: 1px solid #4e5a65; border-radius: 99px; padding: 6px 14px; }
+.founders { display: grid; grid-template-columns: 320px 1fr; gap: 48px; margin-top: 8vh; }
+.company img { display: block; width: 100%; height: auto; }
+.founders figcaption, .offer small { display: block; margin-top: 12px; font: 10px/1.7 var(--mono); color: #89939d; letter-spacing: .16em; text-transform: uppercase; }
+.founders p { font-size: 15px; line-height: 1.9; color: var(--copy); }
+.founders p + p { margin-top: 22px; }
+.founders p a { color: var(--cyan); text-decoration: underline; text-underline-offset: 3px; }
+.founders .audit { padding: 28px 26px; background: #ff6a1f0f; border: 1px solid #ff6a1f73; }
+.actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 34px; }
+.hero .pill { display: inline-block; padding: 16px 24px; font: 11px var(--mono); letter-spacing: .14em; border: 1px solid var(--orange); background: var(--orange); color: var(--ink); border-radius: 99px; transition: background .3s, color .3s; }
+.hero .pill.outline { border-color: #ffffff55; color: var(--paper); background: transparent; }
+.hero .pill:hover { color: var(--ink); background: var(--paper); border-color: var(--paper); }
+
+.directory > * {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 26px;
+  border: 1px solid #ffffff38;
+  transition: background .3s, border-color .3s;
+}
+.directory a:hover { border-color: var(--cyan); background: #2ee6ff08; }
+.directory h3 { font: 600 18px/1.35 var(--display); letter-spacing: -.01em; }
+.directory p { font-size: 13px; line-height: 1.85; color: var(--muted); }
+.directory small { font: 11px var(--mono); color: var(--orange); letter-spacing: .22em; text-transform: uppercase; }
+.directory span { font: 11px var(--mono); color: #89939d; letter-spacing: .14em; margin-top: auto; padding-top: 8px; }
+.directory a span { color: var(--cyan); }
+.directory article span { text-transform: uppercase; font-size: 10px; }
+.sectors > * { justify-content: center; min-height: 108px; }
+.directory .article { padding: 0 0 26px; gap: 10px; }
+.article > :not(img) { margin-inline: 26px; }
+.article img { margin-bottom: 14px; aspect-ratio: 800/420; object-fit: cover; }
+
+.closing { min-height: 130vh; display: grid; align-content: end; background: #000; overflow: clip; }
+.offer { min-height: max(64vh,470px); padding: 9vh 5vw 60px; display: flex; align-items: center; position: relative; }
+.offer-copy { position: relative; width: min(34ch,38vw); }
+.offer h2 { font-size: clamp(28px,2.9vw,44px); margin-bottom: 22px; }
+.offer p { font-size: 15px; line-height: 1.75; color: var(--copy); margin-bottom: 28px; }
+.offer p:last-of-type { margin-top: 22px; font: 12px var(--mono); letter-spacing: .08em; color: var(--muted); }
+.offer p a { color: var(--paper); text-decoration: underline; text-underline-offset: 3px; }
+.end-art { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 26% 60% at 60% 55%,#ff6a1f38,transparent 65%),radial-gradient(ellipse 55% 85% at 60% 46%,#2ee6ff22,transparent 75%); }
+.end-art::before { content: ""; position: absolute; inset: 18% 5%; background: repeating-linear-gradient(90deg,#fff3 0 1px,transparent 1px 8vw); mask-image: linear-gradient(to right,transparent 10%,black 45%); }
+.end-art svg { width: 15vw; position: absolute; left: 45%; top: 50%; transform: translateY(-50%); }
+@media (prefers-reduced-motion: no-preference) {
+  .end-art svg { animation: end-mark 8s ease-in-out infinite alternate; }
+  @keyframes end-mark { to { transform: translate(205%,-50%); } }
+}
+.closing footer { position: relative; padding: 50px 36px 26px; font: 14px var(--mono); }
+.closing nav { display: flex; flex-wrap: wrap; gap: 40px; }
+.closing nav > div { display: flex; flex-direction: column; gap: 14px; }
+.closing nav b { font-weight: 400; }
+.closing nav > div:nth-child(n+3) a { color: #89939d; font-size: 13px; }
+.closing .networks { display: flex; flex-wrap: wrap; gap: 18px; }
+.closing footer nav a:hover { color: var(--cyan); }
+.closing footer p { margin-top: 35px; letter-spacing: .22em; color: #89939d; text-transform: uppercase; font-size: 13px; }
+
+@media (max-width: 960px) {
+  .facts, .directory { grid-template-columns: repeat(2, 1fr); }
+  .founders { grid-template-columns: 1fr; gap: 32px; }
+  .founders figure { max-width: 320px; }
+}
+@media (max-width: 768px) {
+  .company { padding: 10vh 6vw 8vh; }
+  .company section + section { margin-top: 9vh; }
+  .directory { grid-template-columns: 1fr; }
+  .closing footer { padding-inline: 6vw; }
+  .closing nav { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 18px; }
+  .closing nav > div:nth-child(n+3) { grid-column: 1 / -1; }
+  .offer { padding: 32vh 6vw 10vh; min-height: 100svh; }
+  .offer-copy { width: min(100%,40ch); }
+  .end-art { bottom: 60%; }
+  .end-art svg { width: 22vw; left: 15%; }
+  .end-art::before { mask-image: none; }
+}

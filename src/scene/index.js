@@ -5,6 +5,7 @@ import { glassMark } from './glass.js'
 import { createWall } from './wall.js'
 import { createPasses } from './passes.js'
 import { createProjects } from './projects.js'
+import { chapterScene } from './chapters.js'
 import { snapshot, studio, wordmark } from './textures.js'
 
 export function createScene(canvas, scroll, signal) {
@@ -31,6 +32,7 @@ export function createScene(canvas, scroll, signal) {
   const projects = createProjects(scroll.gallery, signal)
   const wall = createWall(uniforms, projects.wall)
   const glass = glassMark(uniforms)
+  const chapters = chapterScene(uniforms, scroll.chapters.state, glass, signal, passes.serviceTexture)
 
   function resize() {
     const width = Math.max(1, canvas.clientWidth)
@@ -46,6 +48,7 @@ export function createScene(canvas, scroll, signal) {
     camera.fov = 31 + 18 / camera.aspect
     camera.updateProjectionMatrix()
     wall.resize(camera)
+    chapters.resize(camera.aspect)
   }
 
   function move(event) {
@@ -108,6 +111,13 @@ export function createScene(canvas, scroll, signal) {
     lastFrame = now
     const dt = Math.min(elapsed, 1 / 30)
     uniforms.time.value += elapsed
+    scroll.frame(now, dt)
+    // Keep Lenis and the triggers live, but skip the hidden canvas and its
+    // camera, wall and project updates until we scroll back to the chapters.
+    if (scroll.chapters.state.finished && progress === 1) {
+      previous.copy(pointer)
+      return
+    }
     projects.update(dt)
     updateView(dt)
     wall.update(uniforms.time.value, dt, scroll)
@@ -115,7 +125,7 @@ export function createScene(canvas, scroll, signal) {
       progress = Math.min(1, progress + dt / duration)
       uniforms.uLoaded.value = 1 - (1 - progress) ** 3
     }
-    passes.render(wall.scene, glass, projects.group, camera)
+    passes.render(wall.scene, glass, projects.group, camera, chapters, scroll)
     if (progress === 1 && uniforms.blueprint.value) {
       uniforms.blueprint.value.dispose()
       uniforms.blueprint.value = null
@@ -123,13 +133,13 @@ export function createScene(canvas, scroll, signal) {
   }
 
   function tick(now) {
-    scroll.frame(now)
     render(now)
     frame = requestAnimationFrame(tick)
   }
 
   function dispose() {
     cancelAnimationFrame(frame)
+    chapters.dispose()
     projects.dispose()
     wall.dispose()
     passes.dispose()
