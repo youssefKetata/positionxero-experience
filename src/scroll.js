@@ -3,6 +3,7 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { createGallery } from './gallery.js'
 import { createChapters } from './chapters.js'
+import { createOutro } from './outro.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -32,6 +33,7 @@ export function createScroll(main, signal) {
   let selected = demand
   const gallery = createGallery(main, signal)
   const chapters = createChapters(main, signal, navigate)
+  createOutro(main, signal)
   const state = { active: false, progress: 0, zoom: 1, lettering: 1 }
   rail.inert = true
 
