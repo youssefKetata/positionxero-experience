@@ -149,7 +149,8 @@ export function chapterScene(shared, state, glass, signal, serviceTexture) {
     lens.aspect = aspect
     lens.updateProjectionMatrix()
     diameter.value = 20 * Math.tan(Math.PI * 50 / 360) * Math.max(1, aspect)
-    sheet.value = 8 * Math.max(1, aspect) * 1.17
+    // Portrait layouts show just under five grid intervals across the height.
+    sheet.value = 8 * (aspect < 1 ? 1.85 : aspect * 1.17)
   }
 
   function render(renderer, lightTarget, serviceTarget, pages) {

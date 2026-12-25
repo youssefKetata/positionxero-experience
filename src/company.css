@@ -169,6 +169,19 @@
 @media (max-width: 1199px) {
   .closing nav .footer-actions { margin-left: 0; align-items: start; }
 }
+@media (min-width: 769px) and (max-width: 1024px) {
+  .closing footer { padding-bottom: 25px; }
+  /* Let the text columns wrap before moving the social links to another row. */
+  .closing nav {
+    display: grid;
+    grid-template-columns: repeat(3, fit-content(100%)) max-content;
+    justify-content: start;
+    column-gap: clamp(24px, calc(33.333vw - 232px), 40px);
+  }
+  .closing .networks { gap: 20px; }
+  .closing nav .footer-actions { grid-column: 1 / -1; justify-self: start; align-items: end; gap: 24px; }
+  .footer-actions > div:first-child { gap: 40px; }
+}
 @media (max-width: 768px) {
   .company { --label-size: 13px; --button-size: 13px; --link-size: 13px; }
   .facts dd { font-size: 14px; }
@@ -181,6 +194,7 @@
   .closing footer nav a { font-size: 14px; padding-block: 13px; overflow-wrap: anywhere; }
   .closing .networks { row-gap: 0; }
   .closing nav .footer-actions { grid-column: 1 / -1; gap: 10px; margin-top: 8px; }
+  .footer-actions > div:first-child { gap: 22px; }
   .closing .footer-actions > div:first-child a { font-size: 14px; min-height: 44px; padding-block: 0; }
   .outro { min-height: 0; }
   .offer { position: relative; padding: max(12svh,90px) 6vw calc(24svh + 48px); min-height: 100svh; }
