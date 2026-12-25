@@ -97,6 +97,18 @@ export function createChapters(main, signal, navigate) {
       duration: 1, directional: false,
     },
   })
+  // A mobile resize can leave the old runway length in place during a snap.
+  // Give ScrollTrigger's own resize handler the first chance to update it.
+  let resizeCheck
+  const runway = new ResizeObserver(([entry]) => {
+    clearTimeout(resizeCheck)
+    resizeCheck = setTimeout(() => {
+      if (trigger.enabled && Math.abs(trigger.end - trigger.start - entry.contentRect.height) > 1) {
+        ScrollTrigger.refresh()
+      }
+    }, 300)
+  })
+  runway.observe(root)
   destinations.forEach((stop, i) => {
     buttons[i + 2].addEventListener('click', () => {
       navigate(trigger.start + (trigger.end - trigger.start) * stop / length)
@@ -160,6 +172,8 @@ export function createChapters(main, signal, navigate) {
   }
 
   signal.addEventListener('abort', () => {
+    runway.disconnect()
+    clearTimeout(resizeCheck)
     trigger.kill()
     gsap.killTweensOf(sections)
     hero.classList.remove('light', 'past', 'no-rail')

@@ -15,6 +15,8 @@ import { initPricing } from './pricing.js'
 const main = document.querySelector('main')
 const hero = document.querySelector('.hero')
 const overlay = document.querySelector('.loader')
+// ScrollTrigger captures the current history entry's restoration mode on import.
+history.scrollRestoration = 'auto'
 main.querySelector('polygon').setAttribute('points', xPoints(100, 88).join(' '))
 initMenu()
 initPricing(main)
@@ -37,6 +39,8 @@ async function startIntro(signal) {
   await scene.ready
   if (signal.aborted) return
 
+  // Initial scroll snapping can temporarily switch the entry back to manual.
+  history.scrollRestoration = 'auto'
   main.classList.add('is-ready')
   if (!loader) {
     hero.inert = false
